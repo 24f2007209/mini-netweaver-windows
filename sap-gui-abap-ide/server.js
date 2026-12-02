@@ -154,6 +154,24 @@ const server = http.createServer(async (req, res) => {
 });
 
 const PORT = Number(process.env.PORT || 4100);
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`[ERROR] Port ${PORT} is already in use. Stop the other process or set PORT=4101 before starting.`);
+    process.exit(1);
+  }
+  console.error('[ERROR] Server error:', err.message);
+  process.exit(1);
+});
+
 server.listen(PORT, () => {
   console.log(`Classic SAP GUI ABAP IDE running locally at http://localhost:${PORT} (SQLite DB: ${dbPath})`);
 });
+
+function shutdown() {
+  server.close(() => {
+    try { db.close(); } catch {}
+    process.exit(0);
+  });
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

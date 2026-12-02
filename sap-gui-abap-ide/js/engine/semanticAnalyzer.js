@@ -2,9 +2,41 @@ import { parseAbap } from './parser.js';
 import { validateAbapCloudCompliance, RELEASED_API_REGISTRY } from './cloudValidator.js';
 
 export const ELEMENTARY_TYPES = new Set([
-  'I', 'INT4', 'INT8', 'F', 'P', 'C', 'N', 'STRING', 'X', 'XSTRING',
+  'I', 'INT1', 'INT2', 'INT4', 'INT8', 'F', 'P', 'C', 'N', 'STRING', 'X', 'XSTRING',
   'D', 'T', 'UTCLONG', 'DECFLOAT16', 'DECFLOAT34', 'ABAP_BOOL', 'ANY', 'CHAR', 'NUMC', 'DEC', 'CURR', 'QUAN', 'DATS', 'TIMS',
 ]);
+
+/**
+ * ABAP Elementary Type Addition Rules (Type-Aware Semantic Matrix).
+ * Drives validation for DECIMALS, LENGTH, and VALUE/DEFAULT compatibility without hardcoding single examples.
+ */
+export const ELEMENTARY_TYPE_RULES = {
+  I: { allowLength: false, allowDecimals: false, numeric: 'INT', desc: '4-byte signed integer' },
+  INT1: { allowLength: false, allowDecimals: false, numeric: 'INT', desc: '1-byte integer' },
+  INT2: { allowLength: false, allowDecimals: false, numeric: 'INT', desc: '2-byte integer' },
+  INT4: { allowLength: false, allowDecimals: false, numeric: 'INT', desc: '4-byte signed integer' },
+  INT8: { allowLength: false, allowDecimals: false, numeric: 'INT', desc: '8-byte signed integer' },
+  F: { allowLength: false, allowDecimals: false, numeric: 'FLOAT', desc: '8-byte binary floating point' },
+  DECFLOAT16: { allowLength: false, allowDecimals: false, numeric: 'FLOAT', desc: '16-digit decimal floating point' },
+  DECFLOAT34: { allowLength: false, allowDecimals: false, numeric: 'FLOAT', desc: '34-digit decimal floating point' },
+  P: { allowLength: true, maxLength: 16, allowDecimals: true, maxDecimals: 14, numeric: 'DEC', desc: 'packed decimal number' },
+  DEC: { allowLength: true, maxLength: 16, allowDecimals: true, maxDecimals: 14, numeric: 'DEC', desc: 'packed decimal number' },
+  CURR: { allowLength: true, maxLength: 16, allowDecimals: true, maxDecimals: 14, numeric: 'DEC', desc: 'currency amount' },
+  QUAN: { allowLength: true, maxLength: 16, allowDecimals: true, maxDecimals: 14, numeric: 'DEC', desc: 'quantity field' },
+  C: { allowLength: true, maxLength: 65535, allowDecimals: false, numeric: null, desc: 'fixed-length character field' },
+  CHAR: { allowLength: true, maxLength: 65535, allowDecimals: false, numeric: null, desc: 'fixed-length character field' },
+  N: { allowLength: true, maxLength: 65535, allowDecimals: false, numeric: null, desc: 'numeric text field' },
+  NUMC: { allowLength: true, maxLength: 65535, allowDecimals: false, numeric: null, desc: 'numeric text field' },
+  X: { allowLength: true, maxLength: 65535, allowDecimals: false, numeric: null, desc: 'fixed-length byte field' },
+  STRING: { allowLength: false, allowDecimals: false, numeric: null, desc: 'dynamic-length character string' },
+  XSTRING: { allowLength: false, allowDecimals: false, numeric: null, desc: 'dynamic-length byte string' },
+  D: { allowLength: false, allowDecimals: false, numeric: null, desc: 'fixed 8-char date (YYYYMMDD)' },
+  DATS: { allowLength: false, allowDecimals: false, numeric: null, desc: 'fixed 8-char date (YYYYMMDD)' },
+  T: { allowLength: false, allowDecimals: false, numeric: null, desc: 'fixed 6-char time (HHMMSS)' },
+  TIMS: { allowLength: false, allowDecimals: false, numeric: null, desc: 'fixed 6-char time (HHMMSS)' },
+  UTCLONG: { allowLength: false, allowDecimals: false, numeric: null, desc: 'UTC timestamp' },
+  ABAP_BOOL: { allowLength: false, allowDecimals: false, numeric: null, desc: 'boolean flag (CHAR 1)' },
+};
 
 /**
  * Extract ABAP Doc ("!) comments mapped to the line immediately following them.
@@ -44,8 +76,8 @@ export function semanticAnalyze(source, { dictionary = null, dbTables = null, la
     abapDocs,
   };
 
-  // Run ABAP Cloud compliance validator when in ABAP_CLOUD mode
-  if (languageMode === 'ABAP_CLOUD') {
+  // Run profile compliance validator for ABAP_CLOUD and STANDARD_ABAP modes
+  if (languageMode === 'ABAP_CLOUD' || languageMode === 'STANDARD_ABAP') {
     const cloudCheck = validateAbapCloudCompliance(source, languageMode);
     diagnostics.push(...cloudCheck.findings);
   }
@@ -54,12 +86,22 @@ export function semanticAnalyze(source, { dictionary = null, dbTables = null, la
   try {
     ast = parseAbap(source);
   } catch (err) {
+    const col = err.column || 1;
     diagnostics.push({
       severity: 'ERROR',
       line: err.line || 1,
-      column: err.column || 1,
+      column: col,
+      endColumn: col + 12,
       code: err.code || 'SYN000',
       message: err.message,
+      explanation: 'Syntax or lexical error detected by the ABAP parser.',
+      suggestion: err.code === 'SYN001'
+        ? 'Terminate the statement with a period ".".'
+        : err.code === 'SYN002'
+          ? 'Ensure every opening "(" or "[" has a matching closing ")" or "]".'
+          : err.code === 'BLK010'
+            ? 'Remove the stray closing keyword or add the matching opening block (IF, LOOP, DO, CASE, FORM, CLASS, METHOD, TRY).'
+            : 'Check statement syntax, keywords, quotes, and punctuation.',
     });
     return { ok: false, errors: 1, warnings: 0, diagnostics, ast: null, symbols };
   }
@@ -232,7 +274,27 @@ export function semanticAnalyze(source, { dictionary = null, dbTables = null, la
         for (const a of Object.values(expr.args.named)) checkExpr(a, scopeVars, allowUncheckedFields);
         break;
       case 'MethodCallExpr':
-        checkExpr(expr.receiver, scopeVars, allowUncheckedFields);
+        if (
+          expr.receiver?.type === 'IdentifierExpr' &&
+          expr.receiver.name === 'OUT' &&
+          !scopeVars.has('OUT') &&
+          !declaredClasses.has('OUT')
+        ) {
+          diagnostics.push({
+            severity: 'ERROR',
+            line: expr.line,
+            column: 1,
+            endColumn: 12,
+            code: 'SEM107',
+            message: '"OUT->WRITE( )" is not available in this execution context (variable "OUT" is not declared).',
+            explanation: 'In ABAP, "out" is only provided inside METHOD if_oo_adt_classrun~main of a class implementing IF_OO_ADT_CLASSRUN. It is not a global variable in Classic ABAP reports.',
+            suggestion: languageMode === 'ABAP_CLOUD'
+              ? 'Move this call inside METHOD if_oo_adt_classrun~main. of a class implementing IF_OO_ADT_CLASSRUN.'
+              : 'In a Classic ABAP report, use WRITE: / ... instead of out->write( ).',
+          });
+        } else {
+          checkExpr(expr.receiver, scopeVars, allowUncheckedFields);
+        }
         for (const a of expr.args.positional) checkExpr(a, scopeVars, allowUncheckedFields);
         for (const a of Object.values(expr.args.named)) checkExpr(a, scopeVars, allowUncheckedFields);
         break;
@@ -245,15 +307,110 @@ export function semanticAnalyze(source, { dictionary = null, dbTables = null, la
     }
   }
 
+  function validateTypeAdditions(stmt, declKind = 'DATA') {
+    if (stmt.isTable || stmt.isRefTo) return;
+    const tUpper = String(stmt.typeName || '').toUpperCase();
+    const rule = ELEMENTARY_TYPE_RULES[tUpper];
+    const col = stmt.col || 1;
+    const endCol = col + Math.max(8, (stmt.name || '').length + 12);
+
+    if (rule) {
+      // 1. Validate DECIMALS addition
+      if (stmt.decimals !== null && stmt.decimals !== undefined) {
+        if (!rule.allowDecimals) {
+          diagnostics.push({
+            severity: 'ERROR',
+            line: stmt.line,
+            column: col,
+            endColumn: endCol,
+            code: 'SEM201',
+            message: `DECIMALS is not valid for type "${tUpper}" in declaration of "${stmt.name}".`,
+            explanation: `Type "${tUpper}" (${rule.desc}) cannot have a DECIMALS addition. In ABAP, DECIMALS is only valid for packed decimal types (P, DEC, CURR, QUAN).`,
+            suggestion: `Use packed type P instead, e.g.: ${declKind} ${stmt.rawName || stmt.name.toLowerCase()} TYPE p LENGTH 8 DECIMALS ${stmt.decimals}.`,
+          });
+        } else if (!Number.isInteger(stmt.decimals) || stmt.decimals < 0 || stmt.decimals > (rule.maxDecimals ?? 14)) {
+          diagnostics.push({
+            severity: 'ERROR',
+            line: stmt.line,
+            column: col,
+            endColumn: endCol,
+            code: 'SEM203',
+            message: `DECIMALS ${stmt.decimals} is out of valid range (0..${rule.maxDecimals ?? 14}) for type "${tUpper}" in "${stmt.name}".`,
+            explanation: `Packed decimal types support between 0 and ${rule.maxDecimals ?? 14} decimal places.`,
+            suggestion: `Specify DECIMALS between 0 and ${rule.maxDecimals ?? 14}.`,
+          });
+        } else if (stmt.length !== null && stmt.length !== undefined && stmt.decimals > 2 * stmt.length - 1) {
+          diagnostics.push({
+            severity: 'ERROR',
+            line: stmt.line,
+            column: col,
+            endColumn: endCol,
+            code: 'SEM203',
+            message: `DECIMALS ${stmt.decimals} exceeds maximum digits (${2 * stmt.length - 1}) for TYPE ${tUpper} LENGTH ${stmt.length}.`,
+            explanation: `A packed field of LENGTH ${stmt.length} bytes holds at most ${2 * stmt.length - 1} digits.`,
+            suggestion: `Increase LENGTH or reduce DECIMALS.`,
+          });
+        }
+      }
+
+      // 2. Validate LENGTH addition
+      if (stmt.length !== null && stmt.length !== undefined) {
+        if (!rule.allowLength) {
+          diagnostics.push({
+            severity: 'ERROR',
+            line: stmt.line,
+            column: col,
+            endColumn: endCol,
+            code: 'SEM202',
+            message: `LENGTH is not valid for type "${tUpper}" in declaration of "${stmt.name}".`,
+            explanation: `Type "${tUpper}" (${rule.desc}) has a fixed or dynamically managed length and does not accept a LENGTH addition.`,
+            suggestion: `Remove LENGTH ${stmt.length} from the declaration of "${stmt.rawName || stmt.name.toLowerCase()}".`,
+          });
+        } else if (!Number.isInteger(stmt.length) || stmt.length <= 0 || (rule.maxLength && stmt.length > rule.maxLength)) {
+          diagnostics.push({
+            severity: 'ERROR',
+            line: stmt.line,
+            column: col,
+            endColumn: endCol,
+            code: 'SEM203',
+            message: `LENGTH ${stmt.length} is out of valid range (1..${rule.maxLength}) for type "${tUpper}" in "${stmt.name}".`,
+            explanation: `Type "${tUpper}" requires a positive length up to ${rule.maxLength}.`,
+            suggestion: `Use a LENGTH between 1 and ${rule.maxLength}.`,
+          });
+        }
+      }
+
+      // 3. Validate static VALUE / DEFAULT literal compatibility for numeric types
+      if (rule.numeric && stmt.valueExpr?.type === 'LiteralExpr' && stmt.valueExpr.valueType === 'STRING') {
+        const s = String(stmt.valueExpr.value).trim();
+        const valid = rule.numeric === 'INT' ? /^[+-]?\d+$/.test(s) : /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(s);
+        if (!valid) {
+          diagnostics.push({
+            severity: 'ERROR',
+            line: stmt.line,
+            column: col,
+            endColumn: endCol,
+            code: 'SEM206',
+            message: `Initial value '${stmt.valueExpr.value}' is not a valid ${rule.numeric === 'INT' ? 'integer' : 'numeric'} literal for type "${tUpper}" in "${stmt.name}".`,
+            explanation: `Numeric type "${tUpper}" requires a valid numeric literal in VALUE/DEFAULT.`,
+            suggestion: rule.numeric === 'INT' ? `Use an integer literal (e.g. VALUE 0).` : `Use a numeric literal (e.g. VALUE '0.00').`,
+          });
+        }
+      }
+    }
+  }
+
   function walkBlock(stmts, scopeVars) {
     for (const stmt of stmts) {
       switch (stmt.type) {
         case 'TypesStructDecl': {
           const fields = new Set(stmt.fields.map((f) => f.name));
           declaredTypes.set(stmt.name, { kind: 'STRUCT', fields, fieldSpecs: stmt.fields });
+          for (const f of stmt.fields) validateTypeAdditions({ ...f, line: stmt.line, col: stmt.col }, 'TYPES');
           break;
         }
         case 'TypesDecl': {
+          validateTypeAdditions(stmt, 'TYPES');
           declaredTypes.set(stmt.name, { kind: stmt.isTable ? 'TTYP' : 'ELEM', baseType: stmt.typeName });
           break;
         }
@@ -263,8 +420,11 @@ export function semanticAnalyze(source, { dictionary = null, dbTables = null, la
               severity: 'ERROR',
               line: stmt.line,
               column: stmt.col,
+              endColumn: (stmt.col || 1) + stmt.name.length + 6,
               code: 'SEM102',
               message: `Duplicate declaration of "${stmt.name}" (already declared on line ${scopeVars.get(stmt.name).line})`,
+              explanation: 'Identifiers must be unique within the same ABAP scope.',
+              suggestion: `Rename "${stmt.rawName || stmt.name.toLowerCase()}" or remove the duplicate declaration.`,
             });
           } else {
             if (!isKnownType(stmt.typeName, scopeVars)) {
@@ -272,10 +432,38 @@ export function semanticAnalyze(source, { dictionary = null, dbTables = null, la
                 severity: 'ERROR',
                 line: stmt.line,
                 column: stmt.col,
+                endColumn: (stmt.col || 1) + stmt.typeName.length + 10,
                 code: 'SEM103',
                 message: `Unknown data type "${stmt.typeName}" in declaration of "${stmt.name}"`,
+                explanation: `"${stmt.typeName}" is not a built-in ABAP elementary type, local TYPES definition, DDIC object, or declared class.`,
+                suggestion: 'Check spelling or declare the type with TYPES before using it.',
               });
             }
+            if (stmt.kind === 'CONSTANTS' && !stmt.valueExpr) {
+              diagnostics.push({
+                severity: 'ERROR',
+                line: stmt.line,
+                column: stmt.col,
+                endColumn: (stmt.col || 1) + stmt.name.length + 12,
+                code: 'SEM204',
+                message: `CONSTANTS declaration "${stmt.name}" requires a VALUE addition.`,
+                explanation: 'In ABAP, every constant must be initialized at declaration time with VALUE <literal>.',
+                suggestion: `Add a VALUE clause, e.g.: CONSTANTS ${stmt.rawName || stmt.name.toLowerCase()} TYPE ${stmt.typeName.toLowerCase()} VALUE '...'.`,
+              });
+            }
+            if (stmt.kind === 'PARAMETERS' && stmt.isTable) {
+              diagnostics.push({
+                severity: 'ERROR',
+                line: stmt.line,
+                column: stmt.col,
+                endColumn: (stmt.col || 1) + stmt.name.length + 14,
+                code: 'SEM205',
+                message: `PARAMETERS "${stmt.name}" cannot be declared as an internal table.`,
+                explanation: 'Selection screen PARAMETERS accept only elementary single values.',
+                suggestion: 'Use an elementary type (e.g. TYPE string, TYPE i) or use SELECT-OPTIONS for range tables.',
+              });
+            }
+            validateTypeAdditions(stmt, stmt.kind);
             const info = {
               kind: stmt.kind,
               typeName: stmt.typeName,

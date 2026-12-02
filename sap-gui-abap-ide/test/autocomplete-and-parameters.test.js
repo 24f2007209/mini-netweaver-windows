@@ -328,5 +328,5 @@ START-OF-SELECTION.
 
   // Run 4: ABAP Cloud mode rejects classic PARAMETERS
   const cloudCheck = semanticAnalyze('PARAMETERS p_x TYPE i.', { languageMode: 'ABAP_CLOUD' });
-  assert.ok(cloudCheck.diagnostics.some((d) => d.code === 'CLOUD010'));
+  assert.ok(cloudCheck.diagnostics.some((d) => d.code === 'CLOUD012'));
 });

@@ -551,8 +551,10 @@ function runSyntaxCheck(announce = true) {
         startLineNumber: d.line,
         endLineNumber: d.line,
         startColumn: d.column || 1,
-        endColumn: model.getLineMaxColumn(Math.min(d.line, model.getLineCount())),
-        message: `[${d.code}] ${d.message}`,
+        endColumn: d.endColumn
+          ? Math.min(d.endColumn, model.getLineMaxColumn(Math.min(d.line, model.getLineCount())))
+          : model.getLineMaxColumn(Math.min(d.line, model.getLineCount())),
+        message: `[${d.code}] ${d.message}${d.suggestion ? `\nSuggestion: ${d.suggestion}` : ''}`,
         severity: d.severity === 'ERROR' ? monacoApi.MarkerSeverity.Error : monacoApi.MarkerSeverity.Warning,
       }));
       monacoApi.editor.setModelMarkers(model, 'abap-syntax', markers);
@@ -561,14 +563,18 @@ function runSyntaxCheck(announce = true) {
 
   elBottomTitle.textContent = `Syntax Check Messages (${result.errors} Errors, ${result.warnings} Warnings)`;
   if (result.diagnostics.length === 0) {
-    elMessagesList.innerHTML = `<div class="msg-row"><span class="msg-sev INFO">✔</span><span>Program ${escapeHtml(prog.name)} is syntactically and semantically valid.</span></div>`;
+    elMessagesList.innerHTML = `<div class="msg-row"><span class="msg-sev INFO">✔</span><span>Program ${escapeHtml(prog.name)} is syntactically and semantically valid (${escapeHtml(getLanguageMode())}).</span></div>`;
   } else {
     elMessagesList.innerHTML = result.diagnostics
       .map(
-        (d, i) => `<div class="msg-row" data-diag-idx="${i}">
+        (d, i) => `<div class="msg-row" data-diag-idx="${i}" title="${escapeHtml(d.explanation || d.message)}">
         <span class="msg-sev ${d.severity}">${d.severity === 'ERROR' ? '✖' : '!'}</span>
-        <span class="msg-loc">Line ${d.line}</span>
-        <span><strong>[${escapeHtml(d.code)}]</strong> ${escapeHtml(d.message)}</span>
+        <span class="msg-loc">Ln ${d.line}, Col ${d.column || 1}</span>
+        <span>
+          <strong>[${escapeHtml(d.code)}]</strong> ${escapeHtml(d.message)}
+          ${d.explanation ? `<div style="font-size:11px; color:#486581; margin-top:1px">${escapeHtml(d.explanation)}</div>` : ''}
+          ${d.suggestion ? `<div style="font-size:11px; color:#11662c; margin-top:1px"><em>Suggestion:</em> ${escapeHtml(d.suggestion)}</div>` : ''}
+        </span>
       </div>`
       )
       .join('');
@@ -617,8 +623,9 @@ function createControllerForActiveProgram(parameterValues = {}) {
 
 function openSelectionScreenIfNeeded(prog, { mode = 'execute', onConfirm }) {
   if (!prog) return;
-  // Classic selection screens only apply when PARAMETERS declarations exist
-  const paramDefs = getLanguageMode() === 'CLASSIC_ABAP' ? extractSelectionParameters(prog.code) : [];
+  // Classic & Standard ABAP selection screens apply when PARAMETERS declarations exist
+  const langMode = getLanguageMode();
+  const paramDefs = langMode !== 'ABAP_CLOUD' ? extractSelectionParameters(prog.code) : [];
   if (paramDefs.length === 0) {
     onConfirm({});
     return;
@@ -991,6 +998,12 @@ function dispatchAction(action) {
 
     case 'executeProgram': {
       if (!prog) return;
+      const checkRes = runSyntaxCheck(false);
+      if (!checkRes.ok) {
+        switchBottomTab('syntax');
+        setStatus(`Execution blocked: fix ${checkRes.errors} syntax/semantic error(s) in ${prog.name} first.`, 'err');
+        return;
+      }
       openSelectionScreenIfNeeded(prog, {
         mode: 'execute',
         onConfirm: (paramValues) => {
@@ -1005,7 +1018,8 @@ function dispatchAction(action) {
             if (snap.error.diagnostics) runSyntaxCheck(false);
             setStatus(`Execution failed at line ${snap.error.line}: ${snap.error.message}`, 'err');
           } else {
-            setStatus(`Executed ${prog.name} successfully in ${snap.durationMs} ms (${snap.outputLines.length} output line(s)).`, 'ok');
+            const verNote = prog.active ? `active v${prog.version || 1}` : 'working/inactive buffer';
+            setStatus(`Executed ${prog.name} (${verNote}) in ${snap.durationMs} ms (${snap.outputLines.length} output line(s)).`, 'ok');
           }
         },
       });
@@ -1014,6 +1028,12 @@ function dispatchAction(action) {
 
     case 'debugProgram': {
       if (!prog) return;
+      const checkRes = runSyntaxCheck(false);
+      if (!checkRes.ok) {
+        switchBottomTab('syntax');
+        setStatus(`Cannot start debugger: fix ${checkRes.errors} syntax/semantic error(s) in ${prog.name} first.`, 'err');
+        return;
+      }
       openSelectionScreenIfNeeded(prog, {
         mode: 'debug',
         onConfirm: (paramValues) => {
@@ -1202,12 +1222,14 @@ function dispatchAction(action) {
       }
       prog.active = true;
       prog.activeCode = prog.code;
-      prog.updatedAt = new Date().toISOString();
+      prog.version = (prog.version || 0) + 1;
+      prog.activatedAt = new Date().toISOString();
+      prog.updatedAt = prog.activatedAt;
       dirtyTabs.delete(prog.name);
       saveWorkspace(state);
       renderHeaderAndTabs();
       renderExplorer();
-      setStatus(`Object ${prog.name} activated and persisted locally.`, 'ok');
+      setStatus(`Object ${prog.name} activated (v${prog.version}) and persisted locally.`, 'ok');
       break;
     }
 

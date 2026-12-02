@@ -437,6 +437,29 @@ export function parseExpression(tokens) {
     throw new AbapParseError(`Unexpected token "${t.value}" in expression`, t.line, t.col);
   }
 
+  // Verify balanced parentheses/brackets across the expression token slice
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  for (const tok of tokens) {
+    if (tok.type === 'PUNCT' && tok.value === '(') parenDepth++;
+    else if (tok.type === 'PUNCT' && tok.value === ')') {
+      parenDepth--;
+      if (parenDepth < 0) throw new AbapParseError('Unmatched closing parenthesis ")"', tok.line, tok.col, 'SYN002');
+    } else if (tok.type === 'PUNCT' && tok.value === '[') bracketDepth++;
+    else if (tok.type === 'PUNCT' && tok.value === ']') {
+      bracketDepth--;
+      if (bracketDepth < 0) throw new AbapParseError('Unmatched closing bracket "]"', tok.line, tok.col, 'SYN002');
+    }
+  }
+  if (parenDepth > 0) {
+    const firstOpen = tokens.find((t) => t.type === 'PUNCT' && t.value === '(') || tokens[0];
+    throw new AbapParseError('Unclosed parenthesis "(" in expression', firstOpen?.line || 1, firstOpen?.col || 1, 'SYN002');
+  }
+  if (bracketDepth > 0) {
+    const firstOpen = tokens.find((t) => t.type === 'PUNCT' && t.value === '[') || tokens[0];
+    throw new AbapParseError('Unclosed bracket "[" in expression', firstOpen?.line || 1, firstOpen?.col || 1, 'SYN002');
+  }
+
   return parseOr();
 }
 
@@ -466,6 +489,20 @@ export function parseAbap(source) {
     const kw = first.type === 'IDENT' ? first.upper : '';
     const line = first.line;
     const col = first.col;
+
+    // 0. Guard against stray/unmatched block closers or mid-block keywords
+    const STRAY_BLOCK_KEYWORDS = new Set([
+      'ENDIF', 'ELSE', 'ELSEIF', 'ENDCASE', 'WHEN', 'ENDDO', 'ENDWHILE',
+      'ENDLOOP', 'ENDFORM', 'ENDMETHOD', 'ENDCLASS', 'ENDTRY', 'CATCH', 'CLEANUP',
+    ]);
+    if (STRAY_BLOCK_KEYWORDS.has(kw)) {
+      throw new AbapParseError(
+        `Unexpected "${kw}" without a matching opening block statement`,
+        line,
+        col,
+        'BLK010'
+      );
+    }
 
     // 1. Program headers & events
     if (kw === 'REPORT' || kw === 'PROGRAM') {

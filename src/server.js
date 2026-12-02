@@ -321,8 +321,24 @@ const isDirectRun =
 
 if (isDirectRun) {
   const port = Number(process.env.PORT || 3080);
-  const { server } = createServer();
+  const { server, ctx } = createServer();
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`[ERROR] Port ${port} is already in use. Stop the other process or set PORT=3081 before starting.`);
+      process.exit(1);
+    }
+    console.error('[ERROR] Server error:', err.message);
+    process.exit(1);
+  });
   server.listen(port, () => {
     console.log(`Mini-NetWeaver Workbench running at http://localhost:${port}`);
   });
+  const shutdown = () => {
+    server.close(() => {
+      try { ctx.close(); } catch {}
+      process.exit(0);
+    });
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
 }

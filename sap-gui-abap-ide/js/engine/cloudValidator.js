@@ -89,20 +89,59 @@ const RESTRICTED_IN_CLOUD = [
   },
   {
     regex: /^\s*(PARAMETERS?|SELECT-OPTIONS)\b/i,
-    code: 'CLOUD010',
+    code: 'CLOUD012',
     severity: 'ERROR',
     message: 'Classic selection screen statements (PARAMETERS / SELECT-OPTIONS) are not allowed in ABAP Cloud. Use RAP/OData parameters or class methods.',
   },
 ];
 
+const STANDARD_ABAP_WARNINGS = [
+  {
+    regex: /\bOCCURS\s+\d+/i,
+    code: 'STD001',
+    severity: 'WARNING',
+    message: 'OCCURS (header-line internal tables) is obsolete in Standard ABAP.',
+    explanation: 'Internal tables with header lines are deprecated since ABAP 7.0+ and forbidden in OO contexts.',
+    suggestion: 'Use TYPE STANDARD TABLE OF <type> WITH DEFAULT KEY.',
+  },
+  {
+    regex: /^\s*TABLES\b/i,
+    code: 'STD002',
+    severity: 'WARNING',
+    message: 'TABLES statement creates an obsolete global table work area.',
+    explanation: 'Explicit DATA structures are clearer, safer, and compatible with OO ABAP.',
+    suggestion: 'Declare an explicit DATA ls_row TYPE <table_name>.',
+  },
+  {
+    regex: /^\s*MOVE-CORRESPONDING\b/i,
+    code: 'STD003',
+    severity: 'WARNING',
+    message: 'Prefer modern CORRESPONDING #( ... ) expression over MOVE-CORRESPONDING.',
+    explanation: 'CORRESPONDING #( ) is expression-based and supports inline declarations and MAPPING.',
+    suggestion: 'Use ls_target = CORRESPONDING #( ls_source ).',
+  },
+  {
+    regex: /^\s*CREATE\s+OBJECT\b/i,
+    code: 'STD004',
+    severity: 'WARNING',
+    message: 'Prefer modern NEW #( ... ) constructor operator over CREATE OBJECT.',
+    explanation: 'NEW #( ) is concise and works directly with inline DATA(lo_obj) declarations.',
+    suggestion: 'Use DATA(lo_obj) = NEW lcl_class( ).',
+  },
+];
+
 /**
- * Validate ABAP source code against ABAP Cloud Language Version rules.
+ * Validate ABAP source code against the selected ABAP Language Profile:
+ * - CLASSIC_ABAP: Classic ABAP workbench & report programs
+ * - STANDARD_ABAP: Standard ABAP (S/4HANA On-Premise) with modernization warnings
+ * - ABAP_CLOUD: Strict ABAP Cloud (Clean Core C1 contracts)
  */
 export function validateAbapCloudCompliance(source, languageMode = 'CLASSIC_ABAP') {
-  if (languageMode !== 'ABAP_CLOUD') {
+  if (languageMode === 'CLASSIC_ABAP') {
     return { ok: true, mode: 'CLASSIC_ABAP', findings: [] };
   }
 
+  const rules = languageMode === 'STANDARD_ABAP' ? STANDARD_ABAP_WARNINGS : RESTRICTED_IN_CLOUD;
   const findings = [];
   const lines = String(source || '').split(/\r?\n/);
 
@@ -118,37 +157,50 @@ export function validateAbapCloudCompliance(source, languageMode = 'CLASSIC_ABAP
     if (/\bCLASS\s+[A-Za-z0-9_]+\s+DEFINITION\b/i.test(code)) hasClassDef = true;
     if (/\bINTERFACES\s+if_oo_adt_classrun\b/i.test(code)) hasClassRun = true;
 
-    for (const rule of RESTRICTED_IN_CLOUD) {
-      if (rule.regex.test(code)) {
+    for (const rule of rules) {
+      const m = code.match(rule.regex);
+      if (m) {
+        const col = (m.index ?? 0) + 1;
         findings.push({
           severity: rule.severity,
           line: lineNo,
-          column: 1,
+          column: col,
+          endColumn: col + m[0].trim().length,
           code: rule.code,
           message: rule.message,
+          explanation: rule.explanation || `Disallowed or restricted under the ${languageMode} language profile.`,
+          suggestion: rule.suggestion || '',
         });
       }
     }
   }
 
-  if (!hasClassDef && source.trim().length > 0) {
-    findings.push({
-      severity: 'ERROR',
-      line: 1,
-      column: 1,
-      code: 'CLOUD010',
-      message: 'ABAP Cloud executable source must define a CLASS (e.g. CLASS zcl_demo DEFINITION PUBLIC FINAL CREATE PUBLIC).',
-    });
-  } else if (hasClassDef && !hasClassRun && !/\bFOR\s+TESTING\b/i.test(source)) {
-    findings.push({
-      severity: 'WARNING',
-      line: 1,
-      column: 1,
-      code: 'CLOUD011',
-      message: 'Class does not implement IF_OO_ADT_CLASSRUN (required for console execution via main( out )) or FOR TESTING.',
-    });
+  if (languageMode === 'ABAP_CLOUD') {
+    if (!hasClassDef && source.trim().length > 0) {
+      findings.push({
+        severity: 'ERROR',
+        line: 1,
+        column: 1,
+        endColumn: 20,
+        code: 'CLOUD010',
+        message: 'ABAP Cloud executable source must define a CLASS (e.g. CLASS zcl_demo DEFINITION PUBLIC FINAL CREATE PUBLIC).',
+        explanation: 'ABAP Cloud only executes object-oriented classes implementing released interfaces such as IF_OO_ADT_CLASSRUN.',
+        suggestion: 'Wrap your logic inside CLASS zcl_demo DEFINITION ... INTERFACES if_oo_adt_classrun. ENDCLASS.',
+      });
+    } else if (hasClassDef && !hasClassRun && !/\bFOR\s+TESTING\b/i.test(source)) {
+      findings.push({
+        severity: 'WARNING',
+        line: 1,
+        column: 1,
+        endColumn: 20,
+        code: 'CLOUD011',
+        message: 'Class does not implement IF_OO_ADT_CLASSRUN (required for console execution via main( out )) or FOR TESTING.',
+        explanation: 'Without IF_OO_ADT_CLASSRUN or FOR TESTING, the class cannot be executed directly from the IDE.',
+        suggestion: 'Add INTERFACES if_oo_adt_classrun. in the PUBLIC SECTION and implement METHOD if_oo_adt_classrun~main.',
+      });
+    }
   }
 
   const hasError = findings.some((f) => f.severity === 'ERROR');
-  return { ok: !hasError, mode: 'ABAP_CLOUD', findings };
+  return { ok: !hasError, mode: languageMode, findings };
 }
