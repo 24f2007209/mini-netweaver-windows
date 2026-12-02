@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAP GUI — ABAP Editor (SE38)</title>
+  <link rel="stylesheet" href="./css/sapgui.css">
+</head>
+<body>
+  <div id="sap-window" class="sap-window">
+    <!-- 1. Classic SAP GUI Menu Bar -->
+    <nav id="sap-menubar" class="sap-menubar" role="menubar" aria-label="SAP Menu Bar">
+      <div class="menu-item" data-menu="program">
+        <button type="button" class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false"><u>P</u>rogram</button>
+        <div class="menu-dropdown" role="menu">
+          <button type="button" role="menuitem" data-action="newProgram"><span>New Program...</span><kbd>Ctrl+N</kbd></button>
+          <button type="button" role="menuitem" data-action="openProgram"><span>Open Program...</span><kbd>Ctrl+O</kbd></button>
+          <button type="button" role="menuitem" data-action="saveProgram"><span>Save</span><kbd>Ctrl+S</kbd></button>
+          <button type="button" role="menuitem" data-action="saveAsProgram"><span>Save As...</span><kbd></kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-action="toggleDisplayChange"><span>Display &lt;-&gt; Change</span><kbd>Ctrl+1</kbd></button>
+          <button type="button" role="menuitem" data-action="syntaxCheck"><span>Check → Syntax</span><kbd>Ctrl+2</kbd></button>
+          <button type="button" role="menuitem" data-action="activateProgram"><span>Activate</span><kbd>Ctrl+3</kbd></button>
+          <button type="button" role="menuitem" data-action="executeProgram"><span>Execute (Direct Processing)</span><kbd>Ctrl+Enter</kbd></button>
+          <button type="button" role="menuitem" data-action="debugProgram"><span>Execute → Debugging</span><kbd>Ctrl+Shift+D</kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-action="renameProgram"><span>Rename Program...</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="duplicateProgram"><span>Duplicate Program...</span><kbd></kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-action="exportAbap"><span>Export .abap File</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="importAbap"><span>Import .abap File...</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="printProgram"><span>Print...</span><kbd>Ctrl+P</kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-action="closeCurrentTab"><span>Close Tab (Back)</span><kbd>F3</kbd></button>
+        </div>
+      </div>
+
+      <div class="menu-item" data-menu="edit">
+        <button type="button" class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false"><u>E</u>dit</button>
+        <div class="menu-dropdown" role="menu">
+          <button type="button" role="menuitem" data-action="undo"><span>Undo</span><kbd>Ctrl+Z</kbd></button>
+          <button type="button" role="menuitem" data-action="redo"><span>Redo</span><kbd>Ctrl+Y</kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-action="cut"><span>Cut</span><kbd>Ctrl+X</kbd></button>
+          <button type="button" role="menuitem" data-action="copy"><span>Copy</span><kbd>Ctrl+C</kbd></button>
+          <button type="button" role="menuitem" data-action="paste"><span>Paste</span><kbd>Ctrl+V</kbd></button>
+          <button type="button" role="menuitem" data-action="selectAll"><span>Select All</span><kbd>Ctrl+A</kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-action="find"><span>Find...</span><kbd>Ctrl+F</kbd></button>
+          <button type="button" role="menuitem" data-action="replace"><span>Find / Replace...</span><kbd>Ctrl+H</kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-action="toggleComment"><span>Comment / Uncomment Lines</span><kbd>Ctrl+/</kbd></button>
+          <button type="button" role="menuitem" data-action="insertPattern"><span>Insert ABAP Pattern...</span><kbd>F4</kbd></button>
+          <button type="button" role="menuitem" data-action="triggerSuggest"><span>Code Completion</span><kbd>Ctrl+Space</kbd></button>
+          <button type="button" role="menuitem" data-action="prettyPrinter"><span>Pretty Printer (Format)</span><kbd>Shift+F1</kbd></button>
+        </div>
+      </div>
+
+      <div class="menu-item" data-menu="goto">
+        <button type="button" class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false"><u>G</u>oto</button>
+        <div class="menu-dropdown" role="menu">
+          <button type="button" role="menuitem" data-action="gotoLine"><span>Line Number...</span><kbd>Ctrl+G</kbd></button>
+          <button type="button" role="menuitem" data-action="contextInfo"><span>Context Information / Outline</span><kbd>F2</kbd></button>
+          <button type="button" role="menuitem" data-action="nextError"><span>Next Syntax Message</span><kbd>F5*</kbd></button>
+          <button type="button" role="menuitem" data-action="prevError"><span>Previous Syntax Message</span><kbd>F6*</kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-action="foldAll"><span>Collapse All Blocks</span><kbd>F7</kbd></button>
+          <button type="button" role="menuitem" data-action="unfoldAll"><span>Expand All Blocks</span><kbd>F8</kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-action="backNav"><span>Back</span><kbd>F3</kbd></button>
+        </div>
+      </div>
+
+      <div class="menu-item" data-menu="utilities">
+        <button type="button" class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false"><u>U</u>tilities</button>
+        <div class="menu-dropdown" role="menu">
+          <button type="button" role="menuitem" data-action="openSettings"><span>Settings (Font Size &amp; Pretty Printer)...</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="openKeybindings"><span>Function Key Configuration...</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="openShortcutTestCentre"><span>Keyboard Shortcut Test Centre (Dev)...</span><kbd></kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-action="fontIncrease"><span>Increase Font Size</span><kbd>Ctrl++</kbd></button>
+          <button type="button" role="menuitem" data-action="fontDecrease"><span>Decrease Font Size</span><kbd>Ctrl+-</kbd></button>
+          <button type="button" role="menuitem" data-action="toggleWordWrap"><span>Toggle Word Wrap</span><kbd>F6</kbd></button>
+          <button type="button" role="menuitem" data-action="toggleExplorer"><span>Toggle Object List Panel</span><kbd>F9</kbd></button>
+          <button type="button" role="menuitem" data-action="toggleMaximize"><span>Maximize / Restore Editor</span><kbd>F11</kbd></button>
+        </div>
+      </div>
+
+      <div class="menu-item" data-menu="environment">
+        <button type="button" class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false">E<u>n</u>vironment</button>
+        <div class="menu-dropdown" role="menu">
+          <button type="button" role="menuitem" data-action="openSamplesDialog"><span>Sample ABAP Programs (15 Examples)...</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="toggleBottomPanel"><span>Syntax / Output / Debugger Panel</span><kbd></kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-tool="SE80"><span>SE80 — Object Navigator</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-tool="SE11"><span>SE11 — Local ABAP Dictionary</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-tool="SE16"><span>SE16 — Local Table Data Browser</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-tool="SE37"><span>SE37 — Local Function Modules</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-tool="SE24"><span>SE24 — Local Class Builder</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-tool="SE93"><span>SE93 — Transaction Code Registry</span><kbd></kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-tool="ST22"><span>ST22 — Runtime Error Log</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-tool="SM12"><span>SM12 — Local Lock Simulation</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-tool="SM50"><span>SM50 — Local Execution Monitor</span><kbd></kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-action="openCertCenter"><span>🎓 ABAP Cloud Certification Preparation...</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="openUnitRunner"><span>ABAP Unit — Run Local Tests</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="openAtcWorkspace"><span>ATC — Static Check &amp; Clean Core</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="openCdsWorkbench"><span>CDS &amp; Source Table DDL Workbench</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="openRapWorkbench"><span>RAP Behavior &amp; EML Simulator</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="openAuthSimulator"><span>PFCG — Local Authorization Simulator</span><kbd></kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-action="resetSamples"><span>Restore Default Sample Programs</span><kbd></kbd></button>
+        </div>
+      </div>
+
+      <div class="menu-item" data-menu="system">
+        <button type="button" class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false"><u>S</u>ystem</button>
+        <div class="menu-dropdown" role="menu">
+          <button type="button" role="menuitem" data-action="systemStatus"><span>Status...</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="backupDatabase"><span>Backup Local SQLite Database...</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="clearStorage"><span>Reset Local Workspace Storage...</span><kbd></kbd></button>
+          <div class="menu-sep"></div>
+          <button type="button" role="menuitem" data-action="cancelAction"><span>Cancel Active Dialog</span><kbd>F12</kbd></button>
+        </div>
+      </div>
+
+      <div class="menu-item" data-menu="help">
+        <button type="button" class="menu-trigger" role="menuitem" aria-haspopup="true" aria-expanded="false"><u>H</u>elp</button>
+        <div class="menu-dropdown" role="menu">
+          <button type="button" role="menuitem" data-action="showHelp"><span>ABAP Keyword Help (Cursor Context)</span><kbd>F1</kbd></button>
+          <button type="button" role="menuitem" data-action="openShortcutsReference"><span>All Keyboard Shortcuts (Interactive)...</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="showWindowsShortcutsGuide"><span>Windows Function Keys &amp; Shortcuts Guide</span><kbd></kbd></button>
+          <button type="button" role="menuitem" data-action="aboutDialog"><span>About SAP GUI ABAP Editor</span><kbd></kbd></button>
+        </div>
+      </div>
+
+      <button type="button" id="btn-top-shortcuts" class="menu-trigger sap-menubar-shortcuts-btn" data-action="openShortcutsReference" title="View all 32 keyboard shortcuts with hover descriptions">⌨ <u>S</u>hortcuts</button>
+    </nav>
+
+    <!-- 2. Standard SAP Toolbar + Command Field -->
+    <div class="sap-std-toolbar" role="toolbar" aria-label="Standard SAP Toolbar">
+      <button type="button" class="sap-icon-btn icon-enter" id="btn-cmd-enter" data-action="execCommand" title="Enter / Execute Command (Enter)">✔</button>
+      <div class="cmd-field-wrap">
+        <input type="text" id="sap-command-field" class="sap-cmd-input" list="sap-cmd-history" placeholder="/nSE38, PRETTY, CHECK, NEW..." aria-label="SAP Command Field">
+        <datalist id="sap-cmd-history">
+          <option value="SE38">
+          <option value="/nSE38">
+          <option value="CHECK">
+          <option value="ACTIVATE">
+          <option value="PRETTY">
+          <option value="NEW">
+          <option value="OPEN">
+          <option value="HELP">
+          <option value="KEYS">
+          <option value="SETTINGS">
+        </datalist>
+      </div>
+
+      <span class="toolbar-sep"></span>
+
+      <button type="button" class="sap-icon-btn icon-save" data-action="saveProgram" title="Save (Ctrl+S)">💾</button>
+      <span class="toolbar-sep"></span>
+      <button type="button" class="sap-icon-btn icon-back" data-action="backNav" title="Back (F3)">◀</button>
+      <button type="button" class="sap-icon-btn icon-exit" data-action="closeCurrentTab" title="Exit / Close Tab (Shift+F3)">▲</button>
+      <button type="button" class="sap-icon-btn icon-cancel" data-action="cancelAction" title="Cancel (F12)">✖</button>
+      <span class="toolbar-sep"></span>
+      <button type="button" class="sap-icon-btn" data-action="printProgram" title="Print (Ctrl+P)">🖨</button>
+      <button type="button" class="sap-icon-btn" data-action="find" title="Find (Ctrl+F)">🔍</button>
+      <button type="button" class="sap-icon-btn" data-action="replace" title="Find and Replace (Ctrl+H)">⇄</button>
+      <span class="toolbar-sep"></span>
+      <button type="button" class="sap-icon-btn" data-action="undo" title="Undo (Ctrl+Z)">↶</button>
+      <button type="button" class="sap-icon-btn" data-action="redo" title="Redo (Ctrl+Y)">↷</button>
+      <span class="toolbar-sep"></span>
+      <button type="button" class="sap-icon-btn" data-action="fontDecrease" title="Decrease Font Size (Ctrl+-)">A-</button>
+      <button type="button" class="sap-icon-btn" data-action="fontIncrease" title="Increase Font Size (Ctrl++)">A+</button>
+      <span class="toolbar-sep"></span>
+      <button type="button" class="sap-icon-btn icon-help" data-action="showHelp" title="ABAP Keyword Help (F1)">?</button>
+      <button type="button" class="sap-icon-btn sap-shortcuts-toolbar-btn" data-action="openShortcutsReference" title="Keyboard Shortcuts Reference (Hover any shortcut for full description)">⌨ Shortcuts</button>
+    </div>
+
+    <!-- 3. SAP Title Bar (Program Name & Mode) -->
+    <div class="sap-titlebar">
+      <div class="sap-title-text" id="sap-title-text">ABAP Editor: Change Report Z_01_HELLO_WORLD</div>
+      <div class="sap-title-badges">
+        <select id="sap-lang-mode" aria-label="ABAP Language Mode" style="height:20px; font-size:11px; font-weight:700; border:1px solid #4c739e; background:#ffffff; color:#0e2c4d">
+          <option value="CLASSIC_ABAP">Mode A: Classic ABAP</option>
+          <option value="ABAP_CLOUD">Mode B: ABAP Cloud</option>
+        </select>
+        <button type="button" class="mini-btn" data-action="openCertCenter" title="Open ABAP Cloud Certification Preparation Centre" style="font-weight:700; background:#fff3cc; border-color:#c58f1c">🎓 Cert Prep</button>
+        <button type="button" class="mini-btn" data-action="openUnitRunner" title="Run Local ABAP Unit Tests">Unit</button>
+        <button type="button" class="mini-btn" data-action="openAtcWorkspace" title="Run Local ATC & Clean Core Checks">ATC</button>
+        <button type="button" class="mini-btn" data-action="openCdsWorkbench" title="CDS & Source Table DDL Workbench">CDS</button>
+        <button type="button" class="mini-btn" data-action="openRapWorkbench" title="RAP BDEF & EML Simulator">RAP</button>
+        <span id="sap-active-badge" class="sap-state-badge active">Active</span>
+        <button type="button" id="sap-mode-badge" class="sap-state-badge change" data-action="toggleDisplayChange" title="Click to toggle Display / Change Mode (Ctrl+1)" style="cursor:pointer">Change Mode</button>
+      </div>
+    </div>
+
+    <!-- 4. Application Toolbar with Visible Function-Key Labels -->
+    <div class="sap-app-toolbar" role="toolbar" aria-label="ABAP Editor Application Toolbar">
+      <button type="button" id="btn-display-change" class="sap-fn-btn" data-action="toggleDisplayChange" title="Switch to Display Mode (Ctrl+1)">
+        <span class="fn-icon">✎</span><span id="lbl-display-change">Display Mode</span><kbd>Ctrl+1</kbd>
+      </button>
+      <button type="button" class="sap-fn-btn" data-action="syntaxCheck" title="Syntax Check Simulation (Ctrl+2)">
+        <span class="fn-icon">☑</span><span>Check</span><kbd>Ctrl+2</kbd>
+      </button>
+      <button type="button" class="sap-fn-btn" data-action="activateProgram" title="Activate Program (Ctrl+3)">
+        <span class="fn-icon">⚡</span><span>Activate</span><kbd>Ctrl+3</kbd>
+      </button>
+      <button type="button" class="sap-fn-btn sap-fn-exec" data-action="executeProgram" title="Execute ABAP Program (Ctrl+Enter)">
+        <span class="fn-icon" style="color:#0b7a2c">▶</span><span>Execute</span>
+      </button>
+      <button type="button" class="sap-fn-btn" data-action="debugProgram" title="Debug ABAP Program with Breakpoints (Ctrl+Shift+D)">
+        <span class="fn-icon" style="color:#a82020">🐞</span><span>Debug</span>
+      </button>
+      <button type="button" class="sap-fn-btn" data-action="prettyPrinter" title="Pretty Printer / Format ABAP Code (Shift+F1)">
+        <span class="fn-icon">¶</span><span>Pretty Printer</span><kbd>Shift+F1</kbd>
+      </button>
+      <span class="toolbar-sep"></span>
+      <button type="button" class="sap-fn-btn" data-action="contextInfo" title="Context Information / Symbol Outline (F2)">
+        <span class="fn-icon">ℹ</span><span>Context</span><kbd>F2</kbd>
+      </button>
+      <button type="button" class="sap-fn-btn" data-action="insertPattern" title="Possible Entries / Insert ABAP Pattern (F4)">
+        <span class="fn-icon">❖</span><span>Pattern</span><kbd>F4</kbd>
+      </button>
+      <button type="button" class="sap-fn-btn" data-action="toggleComment" title="Comment / Uncomment Selected Lines (Ctrl+/)">
+        <span class="fn-icon">*</span><span>Comment</span><kbd>Ctrl+/</kbd>
+      </button>
+      <span class="toolbar-sep"></span>
+      <button type="button" class="sap-fn-btn" id="btn-f5" data-fkey="F5" title="Context F5 Action">
+        <span id="lbl-f5">Snippet</span><kbd>F5</kbd>
+      </button>
+      <button type="button" class="sap-fn-btn" id="btn-f6" data-fkey="F6" title="Context F6 Action">
+        <span id="lbl-f6">Wrap</span><kbd>F6</kbd>
+      </button>
+      <button type="button" class="sap-fn-btn" id="btn-f7" data-fkey="F7" title="Context F7 Action">
+        <span id="lbl-f7">Fold All</span><kbd>F7</kbd>
+      </button>
+      <button type="button" class="sap-fn-btn" id="btn-f8" data-fkey="F8" title="Context F8 Action">
+        <span id="lbl-f8">Unfold</span><kbd>F8</kbd>
+      </button>
+      <button type="button" class="sap-fn-btn" id="btn-f9" data-fkey="F9" title="Context F9 Action">
+        <span id="lbl-f9">Explorer</span><kbd>F9</kbd>
+      </button>
+      <button type="button" class="sap-fn-btn" id="btn-f11" data-fkey="F11" title="Context F11 Action">
+        <span id="lbl-f11">Maximize</span><kbd>F11</kbd>
+      </button>
+    </div>
+
+    <!-- 5. Main Resizable Workbench Area -->
+    <div id="sap-main" class="sap-main">
+      <!-- Left Object List / Local Programs Tree -->
+      <aside id="sap-explorer" class="sap-explorer" aria-label="Local ABAP Program Explorer">
+        <div class="panel-header">
+          <span>Local ABAP Programs</span>
+          <div class="panel-header-actions">
+            <button type="button" class="mini-btn" data-action="newProgram" title="New Program (Ctrl+N)">+</button>
+            <button type="button" class="mini-btn" data-action="toggleExplorer" title="Hide Explorer (F9)">×</button>
+          </div>
+        </div>
+        <div class="explorer-search">
+          <input type="search" id="explorer-filter" placeholder="Filter Z* programs..." aria-label="Filter programs">
+        </div>
+        <div id="program-list" class="program-list" role="tree"></div>
+      </aside>
+
+      <!-- Vertical Resizer -->
+      <div id="v-resizer" class="splitter-v" role="separator" aria-orientation="vertical" aria-label="Resize explorer panel"></div>
+
+      <!-- Right Editor + Bottom Messages Column -->
+      <div class="sap-editor-col">
+        <!-- Multiple Program Tabs -->
+        <div class="sap-tabbar" role="tablist" aria-label="Open ABAP Program Tabs">
+          <div id="sap-tabs" class="sap-tabs-list"></div>
+          <button type="button" class="tab-new-btn" data-action="newProgram" title="New ABAP Program Tab">+</button>
+        </div>
+
+        <!-- Program Header Info Strip -->
+        <div class="sap-prog-strip">
+          <label for="prog-name-display">Program</label>
+          <input id="prog-name-display" type="text" readonly class="prog-name-box">
+          <label for="prog-desc-input">Title</label>
+          <input id="prog-desc-input" type="text" class="prog-desc-box" placeholder="Program short description">
+          <span class="prog-strip-spacer"></span>
+          <span class="prog-meta" id="prog-meta-info">Local Storage • ABAP</span>
+        </div>
+
+        <!-- Monaco ABAP Editor Mount -->
+        <div id="editor-container" class="editor-container" aria-label="ABAP Source Code Editor"></div>
+
+        <!-- Horizontal Resizer -->
+        <div id="h-resizer" class="splitter-h" role="separator" aria-orientation="horizontal" aria-label="Resize syntax check panel"></div>
+
+        <!-- Resizable Bottom Syntax Check / Output List / ABAP Debugger Panel -->
+        <section id="sap-bottom-panel" class="sap-bottom-panel" aria-label="Syntax Check, Output List and Debugger">
+          <div class="panel-header">
+            <div class="bottom-tabs" role="tablist">
+              <button type="button" class="bottom-tab active" data-bottom-tab="syntax" id="bottom-panel-title">Syntax Check Messages (0 Errors, 0 Warnings)</button>
+              <button type="button" class="bottom-tab" data-bottom-tab="output" id="bottom-output-tab">Program Output (List)</button>
+              <button type="button" class="bottom-tab" data-bottom-tab="debugger" id="bottom-debugger-tab">ABAP Debugger</button>
+            </div>
+            <div class="panel-header-actions">
+              <button type="button" class="mini-btn" data-action="executeProgram" title="Execute Active Program">▶ Run</button>
+              <button type="button" class="mini-btn" data-action="syntaxCheck" title="Re-run Syntax Check (Ctrl+F2)">Check</button>
+              <button type="button" class="mini-btn" data-action="toggleBottomPanel" title="Collapse/Expand Panel">▾</button>
+            </div>
+          </div>
+          <div id="messages-list" class="messages-list">
+            <div class="msg-empty">Press Ctrl+F2 (or click Check) to run ABAP syntax validation.</div>
+          </div>
+          <div id="output-list" class="output-list" hidden>
+            <div class="msg-empty">Click ▶ Execute (or Program → Execute) to run the active ABAP program.</div>
+          </div>
+          <div id="debugger-panel" class="debugger-panel" hidden>
+            <div class="msg-empty">Click 🐞 Debug (or click the left line-number gutter to set breakpoints) to start the interactive ABAP Debugger.</div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- 6. Classic SAP GUI Status Bar -->
+    <footer class="sap-statusbar" role="status" aria-live="polite">
+      <div class="status-msg-cell">
+        <span id="status-icon" class="status-icon ok" aria-hidden="true">✔</span>
+        <span id="status-text">Ready — Classic SAP GUI ABAP Editor (SE38). Press F1 for ABAP keyword help.</span>
+      </div>
+      <div class="status-meta-cells">
+        <span class="status-cell" id="status-context" title="Active Function-Key Context">CTX: EDITOR</span>
+        <span class="status-cell" id="status-cursor" title="Cursor Line and Column">Ln 1, Col 1</span>
+        <span class="status-cell" id="status-ins" title="Insert / Overtype Mode (Insert key)">INS</span>
+        <span class="status-cell" id="status-font" title="Editor Font Size">13px</span>
+        <span class="status-cell">LOCAL</span>
+        <span class="status-cell">SAPGUI 7.70</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Hidden file input for .abap import -->
+  <input type="file" id="abap-file-input" accept=".abap,.txt" hidden>
+
+  <!-- Classic SAP GUI Modal Popup Dialog -->
+  <dialog id="sap-dialog" class="sap-dialog" aria-labelledby="sap-dialog-title">
+    <div class="sap-dialog-titlebar">
+      <h1 id="sap-dialog-title" class="sap-dialog-title">SAP Dialog</h1>
+      <button type="button" id="sap-dialog-x" class="sap-dialog-x" aria-label="Close">×</button>
+    </div>
+    <div id="sap-dialog-body" class="sap-dialog-body"></div>
+    <div id="sap-dialog-footer" class="sap-dialog-footer"></div>
+  </dialog>
+
+  <!-- Custom SAP GUI Editor Context Menu -->
+  <div id="sap-context-menu" class="sap-context-menu" role="menu" hidden>
+    <button type="button" role="menuitem" data-action="toggleDisplayChange"><span id="ctx-display-change">Display &lt;-&gt; Change</span><kbd>Ctrl+1</kbd></button>
+    <div class="menu-sep"></div>
+    <button type="button" role="menuitem" data-action="contextInfo"><span>Context Info / Outline</span><kbd>F2</kbd></button>
+    <button type="button" role="menuitem" data-action="showHelp"><span>ABAP Keyword Help</span><kbd>F1</kbd></button>
+    <div class="menu-sep"></div>
+    <button type="button" role="menuitem" data-action="cut"><span>Cut</span><kbd>Ctrl+X</kbd></button>
+    <button type="button" role="menuitem" data-action="copy"><span>Copy</span><kbd>Ctrl+C</kbd></button>
+    <button type="button" role="menuitem" data-action="paste"><span>Paste</span><kbd>Ctrl+V</kbd></button>
+    <div class="menu-sep"></div>
+    <button type="button" role="menuitem" data-action="toggleComment"><span>Comment / Uncomment</span><kbd>Ctrl+/</kbd></button>
+    <button type="button" role="menuitem" data-action="prettyPrinter"><span>Pretty Printer</span><kbd>Shift+F1</kbd></button>
+    <button type="button" role="menuitem" data-action="insertPattern"><span>Insert Pattern...</span><kbd>F4</kbd></button>
+    <div class="menu-sep"></div>
+    <button type="button" role="menuitem" data-action="syntaxCheck"><span>Check Syntax</span><kbd>Ctrl+2</kbd></button>
+    <button type="button" role="menuitem" data-action="activateProgram"><span>Activate</span><kbd>Ctrl+3</kbd></button>
+  </div>
+
+  <!-- Monaco Editor AMD Loader -->
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

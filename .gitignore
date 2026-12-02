@@ -1,0 +1,16 @@
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dependencies
+node_modules/
+
+# Ephemeral SQLite WAL/SHM & local backups
+*.db-shm
+*.db-wal
+data/mini-netweaver.db
+sap-gui-abap-ide/data/backups/
+
+# Logs
+*.log

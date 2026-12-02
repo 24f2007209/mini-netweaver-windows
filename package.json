@@ -1,0 +1,16 @@
+{
+  "name": "mini-netweaver",
+  "version": "1.0.0",
+  "description": "Mini-NetWeaver with Complete Data Dictionary (SE11), Database Tables, CDS Development, Open SQL, ABAP Runtime & Debugger",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "start:ide": "node sap-gui-abap-ide/server.js",
+    "test": "node --test test/integration.test.js sap-gui-abap-ide/test/abap-engine.test.js sap-gui-abap-ide/test/abap-cloud.test.js sap-gui-abap-ide/test/keybindings.test.js sap-gui-abap-ide/test/autocomplete-and-parameters.test.js",
+    "test:chrome": "node sap-gui-abap-ide/test/chrome-shortcuts.e2e.js",
+    "test:e2e": "node sap-gui-abap-ide/test/chrome-shortcuts.e2e.js && node sap-gui-abap-ide/test/display-change.e2e.js && node sap-gui-abap-ide/test/release-acceptance.e2e.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

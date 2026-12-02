@@ -1,0 +1,28 @@
+# ============================================================================
+# Mini-NetWeaver & Classic SAP GUI ABAP IDE — Windows Requirements
+# ============================================================================
+#
+# IMPORTANT: This project is 100% Node.js (JavaScript ESM) with ZERO external
+# npm packages and ZERO Python/pip packages required.
+#
+# All comments below are safe if you accidentally run:
+#   pip install -r requirements.txt
+#
+# REQUIRED ON WINDOWS (x64 / ARM64):
+#   1. Node.js >= 22.5.0 (LTS 22.x or newer; includes built-in `node:sqlite`)
+#      Install via Windows Terminal / PowerShell:
+#        winget install OpenJS.NodeJS.LTS
+#      Or download installer:
+#        https://nodejs.org/
+#
+# OPTIONAL (for automated browser E2E tests only):
+#   2. Google Chrome or Microsoft Edge (Windows includes Edge by default)
+#
+# QUICK START ON WINDOWS:
+#   1. Unzip this folder anywhere on your PC (e.g. C:\mini-netweaver-windows)
+#   2. Double-click `setup-windows.bat` (or run `.\setup-windows.ps1`) to verify Node.js
+#   3. Double-click `start-ide.bat`       -> SAP GUI ABAP IDE (http://localhost:4100)
+#      Double-click `start-workbench.bat` -> DDIC/CDS Workbench (http://localhost:3080)
+#
+# No `npm install` or `pip install` is needed.
+# ============================================================================
